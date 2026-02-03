@@ -175,12 +175,30 @@ public class LeafhookModule extends Module {
         String t = tokenValue == null ? "" : tokenValue;
 
         PacketByteBuf buf = new PacketByteBuf(Unpooled.buffer());
-        buf.writeVarInt(PROTOCOL_VERSION);
-        buf.writeString(t, MAX_STR_LEN);
+        try {
+            buf.writeVarInt(PROTOCOL_VERSION);
+            buf.writeString(t, MAX_STR_LEN);
+        } catch (IllegalArgumentException e) {
+            info("Token is too long (max %d chars).", MAX_STR_LEN);
+            return;
+        } catch (Throwable e) {
+            info("Failed to encode token: %s", e.getMessage());
+            return;
+        }
 
         // 1.20.5+ networking: we must register a CustomPayload type + codec, then send a payload instance.
         ensureRegistered(id);
-        ClientPlayNetworking.send(new LeafhookTokenPayload(new net.minecraft.network.packet.CustomPayload.Id<>(id), buf));
+        if (!ClientPlayNetworking.canSend(id)) {
+            info("Server does not accept payloads on channel: %s", id);
+            return;
+        }
+
+        try {
+            ClientPlayNetworking.send(new LeafhookTokenPayload(new net.minecraft.network.packet.CustomPayload.Id<>(id), buf));
+        } catch (Throwable e) {
+            info("Failed to send token: %s", e.getMessage());
+            return;
+        }
 
         mc.player.sendMessage(Text.literal("[leafhook] Sent token on " + id), false);
     }
@@ -189,10 +207,14 @@ public class LeafhookModule extends Module {
         if (REGISTERED_CHANNELS.contains(channelId)) return;
 
         // Register a raw "bytes" payload codec for this channel.
-        PayloadTypeRegistry.playC2S().register(
-            new net.minecraft.network.packet.CustomPayload.Id<>(channelId),
-            LeafhookTokenPayload.CODEC
-        );
+        try {
+            PayloadTypeRegistry.playC2S().register(
+                new net.minecraft.network.packet.CustomPayload.Id<>(channelId),
+                LeafhookTokenPayload.CODEC
+            );
+        } catch (IllegalArgumentException ignored) {
+            // Already registered (or conflicting registration). Treat as ok for sending.
+        }
         REGISTERED_CHANNELS.add(channelId);
     }
 

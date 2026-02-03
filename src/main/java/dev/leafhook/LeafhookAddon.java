@@ -44,6 +44,8 @@ public class LeafhookAddon extends MeteorAddon {
      */
     @Override
     public GithubRepo getRepo() {
-        return new GithubRepo("leafhook", "leafhook");
+        // Used by Meteor for update checks.
+        // If you publish this addon under a different GitHub repository, update this value.
+        return new GithubRepo("seasnail", "LeafTools");
     }
 }

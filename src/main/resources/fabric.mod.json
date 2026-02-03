@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "leafhook",
+  "version": "${version}",
+  "name": "leafhook",
+  "description": "Meteor addon that sends trigger tokens to the LeafAPI server plugin via plugin messaging.",
+  "authors": [
+    "seasnail"
+  ],
+  "icon": "assets/leafhook/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "meteor": [
+      "dev.leafhook.LeafhookAddon"
+    ]
+  },
+  "custom": {
+    "meteor-client:color": "225,25,25",
+    "modmenu": {
+      "parent": {
+        "id": "leafhook"
+      }
+    }
+  },
+  "depends": {
+    "java": ">=21",
+    "minecraft": [
+      "${mc_version}"
+    ],
+    "fabric-api": "*",
+    "meteor-client": "*"
+  }
+}

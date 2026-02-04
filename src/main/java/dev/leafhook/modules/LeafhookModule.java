@@ -1,23 +1,17 @@
 package dev.leafhook.modules;
 
 import dev.leafhook.LeafhookAddon;
-import dev.leafhook.leafhook.LeafhookTokenPayload;
+import dev.leafhook.leafhook.LeafhookSender;
 import dev.leafhook.leafhook.Payload;
 import dev.leafhook.leafhook.PayloadStore;
-import io.netty.buffer.Unpooled;
 import meteordevelopment.meteorclient.settings.BoolSetting;
 import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.settings.StringSetting;
 import meteordevelopment.meteorclient.systems.modules.Module;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.minecraft.network.PacketByteBuf;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
-import java.util.HashSet;
-import java.util.Set;
 
 /**
  * "leafhook" payload sender.
@@ -26,12 +20,6 @@ import java.util.Set;
  * The server-side Paper plugin can map specific tokens to commands.
  */
 public class LeafhookModule extends Module {
-    private static final int PROTOCOL_VERSION = 2;
-    private static final int MAX_STR_LEN = 32767;
-
-    /** Tracks which channels we've registered with the 1.20.5+ payload registry. */
-    private static final Set<Identifier> REGISTERED_CHANNELS = new HashSet<>();
-
     private final PayloadStore store = new PayloadStore();
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
 
@@ -172,50 +160,9 @@ public class LeafhookModule extends Module {
             return;
         }
 
-        String t = tokenValue == null ? "" : tokenValue;
-
-        PacketByteBuf buf = new PacketByteBuf(Unpooled.buffer());
-        try {
-            buf.writeVarInt(PROTOCOL_VERSION);
-            buf.writeString(t, MAX_STR_LEN);
-        } catch (IllegalArgumentException e) {
-            info("Token is too long (max %d chars).", MAX_STR_LEN);
-            return;
-        } catch (Throwable e) {
-            info("Failed to encode token: %s", e.getMessage());
-            return;
-        }
-
-        // 1.20.5+ networking: we must register a CustomPayload type + codec, then send a payload instance.
-        ensureRegistered(id);
-        if (!ClientPlayNetworking.canSend(id)) {
-            info("Server does not accept payloads on channel: %s", id);
-            return;
-        }
-
-        try {
-            ClientPlayNetworking.send(new LeafhookTokenPayload(new net.minecraft.network.packet.CustomPayload.Id<>(id), buf));
-        } catch (Throwable e) {
-            info("Failed to send token: %s", e.getMessage());
-            return;
-        }
+        if (!LeafhookSender.send(id, tokenValue)) return;
 
         mc.player.sendMessage(Text.literal("[leafhook] Sent token on " + id), false);
-    }
-
-    private static void ensureRegistered(Identifier channelId) {
-        if (REGISTERED_CHANNELS.contains(channelId)) return;
-
-        // Register a raw "bytes" payload codec for this channel.
-        try {
-            PayloadTypeRegistry.playC2S().register(
-                new net.minecraft.network.packet.CustomPayload.Id<>(channelId),
-                LeafhookTokenPayload.CODEC
-            );
-        } catch (IllegalArgumentException ignored) {
-            // Already registered (or conflicting registration). Treat as ok for sending.
-        }
-        REGISTERED_CHANNELS.add(channelId);
     }
 
     private void sendNow() {

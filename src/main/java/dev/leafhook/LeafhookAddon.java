@@ -1,6 +1,7 @@
 package dev.leafhook;
 
 import dev.leafhook.commands.LeafhookCommand;
+import dev.leafhook.commands.LeafhookSlashCommands;
 import dev.leafhook.modules.LeafhookModule;
 import com.mojang.logging.LogUtils;
 import meteordevelopment.meteorclient.addons.GithubRepo;
@@ -25,6 +26,9 @@ public class LeafhookAddon extends MeteorAddon {
 
         Modules.get().add(new LeafhookModule());
         Commands.add(new LeafhookCommand());
+
+        // Standalone client-side slash commands: /leafhook and /lh
+        LeafhookSlashCommands.register();
     }
 
     @Override

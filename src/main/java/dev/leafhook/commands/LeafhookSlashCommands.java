@@ -24,7 +24,16 @@ import net.minecraft.util.Identifier;
 public final class LeafhookSlashCommands {
     private LeafhookSlashCommands() {}
 
+<<<<<<< HEAD
     public static void register() {
+=======
+    private static boolean REGISTERED = false;
+
+    public static void register() {
+        if (REGISTERED) return;
+        REGISTERED = true;
+
+>>>>>>> 1662018 (Making independent from Meteor)
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
             dispatcher.register(
                 ClientCommandManager.literal("leafhook")

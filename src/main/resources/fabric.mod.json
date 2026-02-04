@@ -10,6 +10,9 @@
   "icon": "assets/leafhook/icon.png",
   "environment": "client",
   "entrypoints": {
+    "client": [
+      "dev.leafhook.LeafhookClient"
+    ],
     "meteor": [
       "dev.leafhook.LeafhookAddon"
     ]
@@ -28,6 +31,9 @@
       "${mc_version}"
     ],
     "fabric-api": "*",
+    "fabricloader": "*"
+  },
+  "suggests": {
     "meteor-client": "*"
   }
 }
